@@ -37,6 +37,11 @@ if (selectors !== 3 || viewers !== 9) {
     throw new Error(`Expected three avatar selectors and nine viewers, found ${selectors} and ${viewers}`);
 }
 
-const encoded = Buffer.from(JSON.stringify(data), 'utf8').toString('base64');
+// The exported viewer uses atob() directly before reading the JSON. Preserve
+// its ASCII-only Unicode escapes so Cyrillic text displays correctly.
+const json = JSON.stringify(data).replace(/[\u007f-\uffff]/g, character =>
+    '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0')
+);
+const encoded = Buffer.from(json, 'ascii').toString('base64');
 fs.writeFileSync(file, html.replace(dataPattern, (_, prefix, oldData, quote) => prefix + encoded + quote));
 console.log(`Fixed ${selectors} avatar selectors and ${viewers} viewers.`);
